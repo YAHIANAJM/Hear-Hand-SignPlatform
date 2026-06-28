@@ -750,7 +750,7 @@ function SignGuideModal({ onClose, onReturnToApp }: {
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button
-              onClick={() => { setSelectMode(s => !s); setSelected([]); setSavedWord(null) }}
+              onClick={() => { setSelectMode(s => !s); setSelected([]) }}
               style={{ background: selectMode ? '#4da8ff' : 'rgba(255,255,255,0.1)', color: selectMode ? '#000a3f' : '#fff', border: 'none', borderRadius: 999, padding: '8px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>{selectMode ? 'check_circle' : 'touch_app'}</span>

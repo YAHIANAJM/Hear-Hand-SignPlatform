@@ -18,7 +18,7 @@ export default function AuthPage({ onClose }: Props) {
     setLoading(true)
     try {
       if (mode === 'login') await login(email, password)
-      else                  await register(email, password)
+      else                  await register({ email, password, firstName: '', lastName: '' })
       onClose?.()
     } catch (err: any) {
       setError(err.message ?? 'Something went wrong')
