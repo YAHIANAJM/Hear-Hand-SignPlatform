@@ -13,8 +13,9 @@ from mediapipe.tasks.python import vision
 from ultralytics import YOLO
 from pathlib import Path
 
-_MODEL_DIR = Path(os.getenv("YOLO_MODEL_DIR", r"C:\Users\hp\Desktop\Ml-Hand-Sign\model_yolo11"))
-_TASK_PATH = Path(os.getenv("TASK_PATH",      r"C:\Users\hp\Desktop\Ml-Hand-Sign\hand_landmarker.task"))
+_BASE      = Path(__file__).resolve().parent.parent
+_MODEL_DIR = Path(os.getenv("YOLO_MODEL_DIR", str(_BASE / "model_yolo11")))
+_TASK_PATH = Path(os.getenv("TASK_PATH",      str(_BASE / "hand_landmarker.task")))
 
 _FINGER_PAIRS = ((8, 6), (12, 10), (16, 14), (20, 18))
 

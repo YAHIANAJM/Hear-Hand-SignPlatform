@@ -14,9 +14,16 @@ from routes.auth    import router as auth_router
 
 app = FastAPI(title="Hear Me API")
 
+_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://hear-hand-sign-platform.vercel.app",
+    *([o] if (o := os.getenv("FRONTEND_URL", "")) else []),
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

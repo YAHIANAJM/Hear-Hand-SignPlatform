@@ -3,13 +3,14 @@ uvicorn[standard]
 python-dotenv
 groq
 mediapipe
-tensorflow
+ultralytics
+bcrypt
+pydantic[email]
 joblib
 numpy
-opencv-python
+opencv-python-headless
 websockets
 python-jose[cryptography]
-passlib[bcrypt]
 slowapi
 motor
 python-multipart
