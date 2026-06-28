@@ -11,5 +11,5 @@ websockets
 python-jose[cryptography]
 passlib[bcrypt]
 slowapi
-supabase
+motor
 python-multipart

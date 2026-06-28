@@ -2,14 +2,18 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import './index.css'
 import SignBook from './SignBook'
 import hearMeLogo from './assets/hero.png'
+import { useAuth } from './AuthContext'
+import AuthPage from './AuthPage'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Detection  { letter: string; arabic: string; confidence: number; folder?: string }
-interface ChatMessage{ role: 'user' | 'assistant'; text: string }
+interface ChatMessage{ role: 'user' | 'assistant'; text: string; signs?: string[] }
 interface HistoryEntry { id: number; letters: string; word: string; time: Date }
 type Page = 'home' | 'app' | 'history' | 'chat' | 'about' | 'data'
 
 export default function App() {
+  const { user, logout } = useAuth()
+  const [showAuth, setShowAuth] = useState(false)
   const videoRef   = useRef<HTMLVideoElement>(null)
   const canvasRef  = useRef<HTMLCanvasElement>(null)
   const frameTimer = useRef<number>(0)
@@ -21,7 +25,7 @@ export default function App() {
   useEffect(() => { pageRef.current = page }, [page])
 
   // ── Controls ──────────────────────────────────────────────────────────────
-  const [camOn,       setCamOn]       = useState(true)
+  const [camOn,       setCamOn]       = useState(false)
   const [subtitlesOn, setSubtitlesOn] = useState(true)
   const [ttsOn,       setTtsOn]       = useState(false)
 
@@ -284,7 +288,7 @@ export default function App() {
         body:   JSON.stringify({ message: chatInput, history: messages }),
       })
       const data = await res.json()
-      setMessages(prev => [...prev, { role: 'assistant', text: data.reply }])
+      setMessages(prev => [...prev, { role: 'assistant', text: data.reply, signs: data.signs ?? [] }])
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', text: 'Connection error — is the server running?' }])
     } finally {
@@ -306,7 +310,7 @@ export default function App() {
           <span style={{ fontFamily: 'Montserrat,sans-serif', fontSize: 22, fontWeight: 700, color: '#000a3f' }}>Hear Me</span>
         </div>
         <nav style={{ display: 'flex', gap: 4 }}>
-          {(['Home', 'App', 'History', 'Chat', 'About', 'Data'] as const).map(n => {
+          {(['Home', 'History', 'Chat', 'About', 'Data'] as const).map(n => {
             const key = n.toLowerCase() as Page
             const active = page === key
             return (
@@ -326,11 +330,34 @@ export default function App() {
             <span className="material-symbols-outlined" style={{ fontSize: 16 }}>menu_book</span>
             {lsmOpen ? 'Close Guide' : 'Sign Guide'}
           </button>
-          <button onClick={() => setPage('app')} style={{ background: '#000a3f', color: '#fff', borderRadius: 999, padding: '8px 24px', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
-            Launch App
-          </button>
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button onClick={() => setPage('app')} style={{ background: '#000a3f', color: '#fff', borderRadius: 999, padding: '8px 22px', fontSize: 13, fontWeight: 700, border: 'none', cursor: 'pointer' }}>
+                Open App
+              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 8, borderLeft: '1px solid #e2e4e8' }}>
+                <span style={{ fontSize: 12, color: '#6b6e7a', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
+                <button onClick={logout} title="Sign out" style={{ background: 'none', border: '1px solid #e2e4e8', borderRadius: 8, padding: '6px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#6b6e7a' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 16 }}>logout</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => setShowAuth(true)} style={{ background: '#000a3f', color: '#fff', borderRadius: 999, padding: '8px 24px', fontSize: 13, fontWeight: 700, border: 'none', cursor: 'pointer' }}>
+              Get Started
+            </button>
+          )}
         </div>
       </header>
+
+      {/* Auth overlay — shown when not logged in and user clicks Get Started */}
+      {showAuth && !user && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 300 }}>
+          <AuthPage onClose={() => setShowAuth(false)} />
+        </div>
+      )}
+      {/* If auth just completed, close overlay */}
+      {showAuth && user && (() => { setShowAuth(false); setPage('app'); return null })()}
 
       {bookOpen && <SignBook onClose={() => setBookOpen(false)} />}
       {lsmOpen && (
@@ -348,10 +375,11 @@ export default function App() {
       )}
 
       {/* ── Page: Home ──────────────────────────────────────────────────── */}
-      {page === 'home' && <HomePage onLaunch={() => setPage('app')} />}
+      {page === 'home' && <HomePage onLaunch={() => user ? setPage('app') : setShowAuth(true)} />}
 
-      {/* ── Page: App ───────────────────────────────────────────────────── */}
-      {page === 'app' && (
+      {/* ── Page: App — requires auth ─────────────────────────────────── */}
+      {page === 'app' && !user && (() => { setShowAuth(true); setPage('home'); return null })()}
+      {page === 'app' && user && (
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden', background: '#eef0f3' }}>
 
           {/* Sidebar */}
@@ -519,7 +547,26 @@ export default function App() {
                   </div>
                   <div style={{ flex: 1, overflowY: 'auto', padding: 10, background: '#f7f9fb', display: 'flex', flexDirection: 'column', gap: 7 }}>
                     {messages.map((m, i) => (
-                      <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', background: m.role === 'user' ? '#000a3f' : '#eceef0', color: m.role === 'user' ? '#fff' : '#191c1e', padding: '9px 13px', borderRadius: 14, fontSize: 13, maxWidth: '85%', borderBottomRightRadius: m.role === 'user' ? 4 : 14, borderBottomLeftRadius: m.role === 'assistant' ? 4 : 14 }}>{m.text}</div>
+                      <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                        <div style={{ background: m.role === 'user' ? '#000a3f' : '#eceef0', color: m.role === 'user' ? '#fff' : '#191c1e', padding: '9px 13px', borderRadius: 14, fontSize: 13, maxWidth: '85%', borderBottomRightRadius: m.role === 'user' ? 4 : 14, borderBottomLeftRadius: m.role === 'assistant' ? 4 : 14 }}>{m.text}</div>
+                        {m.role === 'assistant' && m.signs && m.signs.length > 0 && (
+                          <div style={{ display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
+                            {m.signs.map((name, si) => {
+                              const entry = SIGN_LETTERS.find(s => s.letter.toLowerCase() === name.toLowerCase())
+                              if (!entry) return null
+                              return (
+                                <div key={si} style={{ background: '#fff', border: '1px solid #e2e4e8', borderRadius: 10, overflow: 'hidden', width: 72 }}>
+                                  <img src={entry.img} alt={entry.letter} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} />
+                                  <div style={{ padding: '3px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontSize: 9, fontWeight: 700, color: '#757683' }}>{entry.letter}</span>
+                                    <span style={{ fontSize: 14, fontFamily: 'Arial,sans-serif', color: '#000a3f', fontWeight: 700 }}>{entry.arabic}</span>
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
                     ))}
                     {chatLoading && <div style={{ alignSelf: 'flex-start', background: '#eceef0', padding: '9px 13px', borderRadius: 14, fontSize: 13, color: '#454651' }}>Thinking…</div>}
                   </div>
@@ -549,40 +596,38 @@ export default function App() {
 }
 
 // ── Sign guide data ────────────────────────────────────────────────────────────
-// Ordered by dataset folder number (0-30) — matches the sliced sign_N.jpg images.
-// Reference image is sorted by folder, NOT by model class index.
 const SIGN_LETTERS = [
-  { idx: 0,  letter: 'Alef',         arabic: 'ا' },  // folder 0
-  { idx: 1,  letter: 'Ba',           arabic: 'ب' },  // folder 1
-  { idx: 2,  letter: 'Ta',           arabic: 'ت' },  // folder 2
-  { idx: 3,  letter: 'Tha',          arabic: 'ث' },  // folder 3
-  { idx: 4,  letter: 'Jim',          arabic: 'ج' },  // folder 4
-  { idx: 5,  letter: 'Ha',           arabic: 'ح' },  // folder 5
-  { idx: 6,  letter: 'Kha',          arabic: 'خ' },  // folder 6
-  { idx: 7,  letter: 'Dal',          arabic: 'د' },  // folder 7
-  { idx: 8,  letter: 'Thal',         arabic: 'ذ' },  // folder 8
-  { idx: 9,  letter: 'Ra',           arabic: 'ر' },  // folder 9
-  { idx: 10, letter: 'Zay',          arabic: 'ز' },  // folder 10
-  { idx: 11, letter: 'Sin',          arabic: 'س' },  // folder 11
-  { idx: 12, letter: 'Shin',         arabic: 'ش' },  // folder 12
-  { idx: 13, letter: 'Sad',          arabic: 'ص' },  // folder 13
-  { idx: 14, letter: 'Dad',          arabic: 'ض' },  // folder 14
-  { idx: 15, letter: 'Ta2',          arabic: 'ط' },  // folder 15
-  { idx: 16, letter: 'Dha',          arabic: 'ظ' },  // folder 16
-  { idx: 17, letter: 'Ain',          arabic: 'ع' },  // folder 17
-  { idx: 18, letter: 'Ghain',        arabic: 'غ' },  // folder 18
-  { idx: 19, letter: 'Fa',           arabic: 'ف' },  // folder 19
-  { idx: 20, letter: 'Qaf',          arabic: 'ق' },  // folder 20
-  { idx: 21, letter: 'Kaf',          arabic: 'ك' },  // folder 21
-  { idx: 22, letter: 'Lam',          arabic: 'ل' },  // folder 22
-  { idx: 23, letter: 'Mim',          arabic: 'م' },  // folder 23
-  { idx: 24, letter: 'Nun',          arabic: 'ن' },  // folder 24
-  { idx: 25, letter: 'Ha2',          arabic: 'ه' },  // folder 25
-  { idx: 26, letter: 'Waw',          arabic: 'و' },  // folder 26
-  { idx: 27, letter: 'Ya',           arabic: 'ي' },  // folder 27
-  { idx: 28, letter: 'Laa',          arabic: 'لا' }, // folder 28
-  { idx: 29, letter: 'Ta Marbuta',   arabic: 'ة' },  // folder 29
-  { idx: 30, letter: 'Alef Maqsura', arabic: 'ى' },  // folder 30
+  { idx: 0,  letter: 'Alef',         arabic: 'ا',  img: '/signs/alef.jpg' },
+  { idx: 1,  letter: 'Ba',           arabic: 'ب',  img: '/signs/ba.jpg' },
+  { idx: 2,  letter: 'Ta',           arabic: 'ت',  img: '/signs/ta.jpg' },
+  { idx: 3,  letter: 'Tha',          arabic: 'ث',  img: '/signs/tha.jpg' },
+  { idx: 4,  letter: 'Jim',          arabic: 'ج',  img: '/signs/jim.jpg' },
+  { idx: 5,  letter: 'Ha',           arabic: 'ح',  img: '/signs/ha.jpg' },
+  { idx: 6,  letter: 'Kha',          arabic: 'خ',  img: '/signs/kha.jpg' },
+  { idx: 7,  letter: 'Dal',          arabic: 'د',  img: '/signs/dal.jpg' },
+  { idx: 8,  letter: 'Thal',         arabic: 'ذ',  img: '/signs/thal.jpg' },
+  { idx: 9,  letter: 'Ra',           arabic: 'ر',  img: '/signs/ra.jpg' },
+  { idx: 10, letter: 'Zay',          arabic: 'ز',  img: '/signs/zay.jpg' },
+  { idx: 11, letter: 'Sin',          arabic: 'س',  img: '/signs/sin.jpg' },
+  { idx: 12, letter: 'Shin',         arabic: 'ش',  img: '/signs/shin.jpg' },
+  { idx: 13, letter: 'Sad',          arabic: 'ص',  img: '/signs/sad.jpg' },
+  { idx: 14, letter: 'Dad',          arabic: 'ض',  img: '/signs/dad.jpg' },
+  { idx: 15, letter: 'Ta2',          arabic: 'ط',  img: '/signs/ta2.jpg' },
+  { idx: 16, letter: 'Dha',          arabic: 'ظ',  img: '/signs/dha.jpg' },
+  { idx: 17, letter: 'Ain',          arabic: 'ع',  img: '/signs/ain.jpg' },
+  { idx: 18, letter: 'Ghain',        arabic: 'غ',  img: '/signs/ghain.jpg' },
+  { idx: 19, letter: 'Fa',           arabic: 'ف',  img: '/signs/fa.jpg' },
+  { idx: 20, letter: 'Qaf',          arabic: 'ق',  img: '/signs/qaf.jpg' },
+  { idx: 21, letter: 'Kaf',          arabic: 'ك',  img: '/signs/kaf.jpg' },
+  { idx: 22, letter: 'Lam',          arabic: 'ل',  img: '/signs/lam.jpg' },
+  { idx: 23, letter: 'Mim',          arabic: 'م',  img: '/signs/mim.jpg' },
+  { idx: 24, letter: 'Nun',          arabic: 'ن',  img: '/signs/nun.jpg' },
+  { idx: 25, letter: 'Ha2',          arabic: 'ه',  img: '/signs/ha2.jpg' },
+  { idx: 26, letter: 'Waw',          arabic: 'و',  img: '/signs/waw.jpg' },
+  { idx: 27, letter: 'Ya',           arabic: 'ي',  img: '/signs/ya.jpg' },
+  { idx: 28, letter: 'Laa',          arabic: 'لا', img: '/signs/laa.jpg' },
+  { idx: 29, letter: 'Ta Marbuta',   arabic: 'ة',  img: '/signs/tamarbouta.jpg' },
+  { idx: 30, letter: 'Alef Maqsura', arabic: 'ى',  img: '/signs/al.jpg' },
 ]
 
 function SignWordWidget({ words, onClose }: { words: number[][], onClose: () => void }) {
@@ -638,7 +683,7 @@ function SignWordWidget({ words, onClose }: { words: number[][], onClose: () => 
       <div style={{ padding: '14px 16px 10px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {word.map((signIdx, p) => (
           <div key={p} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-            <img src={`/signs/sign_${signIdx}.jpg`} style={{ width: 68, height: 58, objectFit: 'cover', borderRadius: 10, border: '1.5px solid rgba(77,168,255,0.35)' }} />
+            <img src={SIGN_LETTERS[signIdx]?.img ?? ''} style={{ width: 68, height: 58, objectFit: 'cover', borderRadius: 10, border: '1.5px solid rgba(77,168,255,0.35)' }} />
             <span style={{ fontSize: 16, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#4da8ff', fontWeight: 700 }}>{SIGN_LETTERS[signIdx]?.arabic}</span>
           </div>
         ))}
@@ -726,7 +771,7 @@ function SignGuideModal({ onClose, onReturnToApp }: {
                 ? <span style={{ fontSize: 13, color: '#9a9daa', fontStyle: 'italic' }}>Tap signs below to add them…</span>
                 : selected.map((idx, pos) => (
                   <div key={pos} onClick={() => removeFromWord(pos)} title="Click to remove" style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#fff', border: '1.5px solid #4da8ff', borderRadius: 12, padding: '4px 10px', cursor: 'pointer' }}>
-                    <img src={`/signs/sign_${idx}.jpg`} style={{ width: 32, height: 28, objectFit: 'cover', borderRadius: 6 }} />
+                    <img src={SIGN_LETTERS[idx]?.img ?? ''} style={{ width: 32, height: 28, objectFit: 'cover', borderRadius: 6 }} />
                     <span style={{ fontSize: 18, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#000a3f' }}>{SIGN_LETTERS[idx].arabic}</span>
                     <span className="material-symbols-outlined" style={{ fontSize: 14, color: '#c5c5d3' }}>close</span>
                   </div>
@@ -770,7 +815,7 @@ function SignGuideModal({ onClose, onReturnToApp }: {
                   <span style={{ fontSize: 10, fontWeight: 800, color: '#9a9daa', minWidth: 20 }}>{wi + 1}/{savedWords.length}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     {w.map((si, pi) => (
-                      <img key={pi} src={`/signs/sign_${si}.jpg`} style={{ width: 36, height: 30, objectFit: 'cover', borderRadius: 6 }} />
+                      <img key={pi} src={SIGN_LETTERS[si]?.img ?? ''} style={{ width: 36, height: 30, objectFit: 'cover', borderRadius: 6 }} />
                     ))}
                   </div>
                   <span style={{ fontSize: 20, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#0061a3', fontWeight: 800 }}>{arabicWord(w)}</span>
@@ -786,33 +831,29 @@ function SignGuideModal({ onClose, onReturnToApp }: {
         {/* ── Body ── */}
         <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
 
-          {/* Signs grid (select mode) or reference image (view mode) */}
+          {/* Signs grid — always shown; clickable only in select mode */}
           <div style={{ flex: 1, overflowY: 'auto', padding: 20, background: '#f7f9fb' }}>
-            {selectMode ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 14 }}>
-                {SIGN_LETTERS.map(s => {
-                  const count = selected.filter(i => i === s.idx).length
-                  return (
-                    <div
-                      key={s.idx}
-                      onClick={() => toggleSign(s.idx)}
-                      style={{ borderRadius: 16, overflow: 'hidden', border: `2px solid ${count > 0 ? '#4da8ff' : '#e8eaed'}`, cursor: 'pointer', background: '#fff', boxShadow: count > 0 ? '0 4px 16px rgba(77,168,255,0.25)' : '0 2px 8px rgba(0,0,0,0.05)', transition: 'all 0.15s', position: 'relative' }}
-                    >
-                      {count > 0 && (
-                        <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, background: '#4da8ff', color: '#000a3f', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800 }}>{count}</div>
-                      )}
-                      <img src={`/signs/sign_${s.idx}.jpg`} alt={s.letter} style={{ width: '100%', aspectRatio: '320/276', objectFit: 'cover', display: 'block' }} />
-                      <div style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: '#757683' }}>{s.letter}</span>
-                        <span style={{ fontSize: 24, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#000a3f', fontWeight: 700 }}>{s.arabic}</span>
-                      </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 14 }}>
+              {SIGN_LETTERS.map(s => {
+                const count = selected.filter(i => i === s.idx).length
+                return (
+                  <div
+                    key={s.idx}
+                    onClick={() => selectMode && toggleSign(s.idx)}
+                    style={{ borderRadius: 16, overflow: 'hidden', border: `2px solid ${count > 0 ? '#4da8ff' : '#e8eaed'}`, cursor: selectMode ? 'pointer' : 'default', background: '#fff', boxShadow: count > 0 ? '0 4px 16px rgba(77,168,255,0.25)' : '0 2px 8px rgba(0,0,0,0.05)', transition: 'all 0.15s', position: 'relative' }}
+                  >
+                    {count > 0 && (
+                      <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, background: '#4da8ff', color: '#000a3f', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800 }}>{count}</div>
+                    )}
+                    <img src={s.img} alt={s.letter} style={{ width: '100%', aspectRatio: '320/276', objectFit: 'cover', display: 'block' }} />
+                    <div style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#757683' }}>{s.letter}</span>
+                      <span style={{ fontSize: 24, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#000a3f', fontWeight: 700 }}>{s.arabic}</span>
                     </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <img src="/sign_reference_big.png" alt="LSM Sign Reference" style={{ width: '100%', display: 'block', borderRadius: 16, boxShadow: '0 4px 24px rgba(0,0,0,0.1)' }} />
-            )}
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           {/* Arabic letter legend — always visible */}
@@ -1212,7 +1253,7 @@ function FullChatPage({ messages, chatInput, setChatInput, sendChat, chatLoading
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, background: '#f7f9fb' }}>
           {messages.map((m, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
+            <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
               <div style={{
                 background: m.role === 'user' ? '#000a3f' : '#fff',
                 color: m.role === 'user' ? '#fff' : '#191c1e',
@@ -1221,6 +1262,23 @@ function FullChatPage({ messages, chatInput, setChatInput, sendChat, chatLoading
                 borderBottomLeftRadius:  m.role === 'assistant' ? 4 : 18,
                 boxShadow: '0 2px 8px rgba(0,0,0,0.06)', lineHeight: 1.6,
               }}>{m.text}</div>
+              {m.role === 'assistant' && m.signs && m.signs.length > 0 && (
+                <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap', maxWidth: '70%' }}>
+                  {m.signs.map((name, si) => {
+                    const entry = SIGN_LETTERS.find(s => s.letter.toLowerCase() === name.toLowerCase())
+                    if (!entry) return null
+                    return (
+                      <div key={si} style={{ background: '#fff', border: '1.5px solid #e8eaed', borderRadius: 14, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.07)', width: 110 }}>
+                        <img src={entry.img} alt={entry.letter} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} />
+                        <div style={{ padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#454651' }}>{entry.letter}</span>
+                          <span style={{ fontSize: 20, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: '#000a3f', fontWeight: 700 }}>{entry.arabic}</span>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           ))}
           {chatLoading && (
@@ -1583,7 +1641,7 @@ function DataPage() {
 
                 {/* Sign image */}
                 <img
-                  src={`/signs/sign_${item.cls}.jpg`}
+                  src={SIGN_LETTERS[item.cls]?.img ?? ''}
                   alt={item.name}
                   style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block' }}
                 />

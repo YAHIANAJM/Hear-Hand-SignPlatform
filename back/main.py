@@ -10,6 +10,7 @@ from routes.camera  import router as camera_router
 from routes.letters import router as letters_router
 from routes.voice   import router as voice_router
 from routes.chat    import router as chat_router
+from routes.auth    import router as auth_router
 
 app = FastAPI(title="Hear Me API")
 
@@ -25,6 +26,7 @@ app.include_router(camera_router)
 app.include_router(letters_router, prefix="/api/letters")
 app.include_router(voice_router,   prefix="/api/voice")
 app.include_router(chat_router,    prefix="/api/chat")
+app.include_router(auth_router,    prefix="/api/auth")
 
 @app.get("/health")
 async def health():
