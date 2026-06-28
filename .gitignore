@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Environment — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Node
+front/node_modules/
+front/dist/
+front/dist-ssr/
+front/.local
+
+# Model weights — too large for git (use LFS or external storage)
+*.pt
+*.pth
+*.h5
+*.pkl
+
+# MediaPipe task
+*.task
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hear Me - Connect the Silent World</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface": "#f7f9fb",
+                    "surface-bright": "#f7f9fb",
+                    "on-error-container": "#93000a",
+                    "on-secondary-fixed": "#001d36",
+                    "on-surface": "#191c1e",
+                    "primary": "#000a3f",
+                    "on-background": "#191c1e",
+                    "tertiary": "#000c3c",
+                    "on-primary-fixed": "#001258",
+                    "on-tertiary": "#ffffff",
+                    "on-tertiary-container": "#6a86f6",
+                    "on-primary-fixed-variant": "#2d3f93",
+                    "surface-container-high": "#e6e8ea",
+                    "surface-container": "#eceef0",
+                    "secondary-container": "#4da8ff",
+                    "error": "#ba1a1a",
+                    "surface-container-low": "#f2f4f6",
+                    "on-primary": "#ffffff",
+                    "on-surface-variant": "#454651",
+                    "on-tertiary-fixed-variant": "#173bab",
+                    "error-container": "#ffdad6",
+                    "surface-container-highest": "#e0e3e5",
+                    "background": "#f7f9fb",
+                    "secondary-fixed": "#d1e4ff",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#4658ac",
+                    "surface-dim": "#d8dadc",
+                    "tertiary-fixed-dim": "#b8c4ff",
+                    "inverse-primary": "#b9c3ff",
+                    "on-tertiary-fixed": "#001453",
+                    "surface-variant": "#e0e3e5",
+                    "secondary-fixed-dim": "#9ecaff",
+                    "outline-variant": "#c5c5d3",
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-on-surface": "#eff1f3",
+                    "tertiary-container": "#001d6c",
+                    "primary-fixed": "#dee1ff",
+                    "on-secondary-container": "#003b67",
+                    "secondary": "#0061a3",
+                    "on-primary-container": "#7688e0",
+                    "primary-fixed-dim": "#b9c3ff",
+                    "outline": "#757683",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed": "#dde1ff",
+                    "inverse-surface": "#2d3133",
+                    "primary-container": "#001a72",
+                    "on-secondary-fixed-variant": "#00497d"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "24px",
+                    "gutter": "24px",
+                    "xl": "80px",
+                    "margin-mobile": "16px",
+                    "base": "8px",
+                    "sm": "12px",
+                    "lg": "48px",
+                    "xs": "4px",
+                    "margin-desktop": "64px"
+            },
+            "fontFamily": {
+                    "body-xl": ["Inter"],
+                    "headline-lg": ["Montserrat"],
+                    "display-lg": ["Montserrat"],
+                    "headline-lg-mobile": ["Montserrat"],
+                    "label-md": ["Inter"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "body-xl": ["20px", {"lineHeight": "30px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .chat-bubble-user {
+            border-bottom-right-radius: 4px;
+        }
+        .chat-bubble-receiver {
+            border-bottom-left-radius: 4px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #757683;
+            border-radius: 10px;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg); }
+            75% { transform: rotate(-5deg); }
+        }
+
+        .mascot-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .mascot-hand {
+            transform-origin: 20% 40%;
+            animation: wave 3s ease-in-out infinite;
+            display: inline-block;
+        }
+        
+        .chat-widget-popup {
+            display: none;
+        }
+        .chat-widget-popup.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-lg overflow-x-hidden">
+<!-- Top Navigation Bar -->
+<header class="bg-surface/80 dark:bg-surface-container-high/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-outline/20 shadow-sm dark:shadow-none sticky top-0 z-50 flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4">
+<div class="flex items-center gap-sm">
+<span class="font-headline-lg text-headline-lg font-bold text-primary dark:text-primary-fixed">Hear Me</span>
+</div>
+<nav class="hidden md:flex items-center space-x-md">
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">Home</a>
+<a class="text-primary dark:text-primary-fixed font-bold border-b-2 border-primary dark:border-primary-fixed pb-1 font-label-md text-label-md" href="#">App</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">History</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">Chat</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-md text-label-md" href="#">About</a>
+</nav>
+<button class="bg-primary text-on-primary px-6 py-2 rounded-full font-label-md text-label-md hover:scale-95 duration-200 ease-in-out transition-all">
+            Launch App
+        </button>
+</header>
+<main class="min-h-[calc(100vh-80px)] px-margin-mobile md:px-margin-desktop py-base md:py-md relative">
+<!-- Mascot Positioned near Active Tools -->
+<div class="hidden lg:block absolute left-4 top-1/2 -translate-y-1/2 z-0 opacity-90 pointer-events-none">
+<div class="mascot-float relative">
+<img alt="Hear Me Mascot" class="w-48 h-auto mascot-hand" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwiCNjrH9nmLHLzSC05fng32s4XeqbqLAnWeiQu9x-MT3NjM9N_7ZHGezZgNkHeabTQ94I_2uXhErnclygoRoUveGRyfq2qzme15-xK78nIJjCsMAXWPexlCWVcJOE4mQk-CpG_N3xXtCpKmIdfM5v75pMvWKGQRslQOCGiu1ICgUCmmKka3qxJ4Uqh90rYzuYRBWSOKP2ZpF3TIkQZw0Fd9kt0xK0JBYLV4w682uccFisbcFEqDM7VSZAer8p-UFvbyD1R-OQ6NZt"/>
+</div>
+</div>
+<!-- Bento Grid Main Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-md h-full relative z-10">
+<!-- Left Column: Controls & Toggles (4 cols) -->
+<aside class="md:col-span-4 flex flex-col gap-md">
+<div class="glass-panel p-md rounded-xl border border-secondary-container/20 shadow-sm">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-md">Active Tools</h2>
+<div class="flex flex-col gap-sm">
+<!-- Toggle Card: Voice Recognition -->
+<div class="p-sm bg-surface-container-lowest border border-outline-variant/50 rounded-xl flex items-center justify-between hover:border-secondary-container transition-all group cursor-pointer shadow-sm">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-lg bg-secondary-container/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined" data-icon="mic">mic</span>
+</div>
+<div>
+<p class="font-bold text-on-surface">Voice-to-Text</p>
+<p class="text-xs text-on-surface-variant">Capture ambient speech</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+<!-- Toggle Card: Sign Language Recognition -->
+<div class="p-sm bg-surface-container-lowest border border-secondary-container rounded-xl flex items-center justify-between hover:border-secondary transition-all group cursor-pointer shadow-md">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center text-on-secondary">
+<span class="material-symbols-outlined" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+</div>
+<div>
+<div class="flex items-center gap-xs">
+<p class="font-bold text-on-surface">Sign Recognition</p>
+<span class="px-1.5 py-0.5 rounded-full bg-tertiary text-[10px] text-on-tertiary font-bold uppercase tracking-widest">Beta AI</span>
+</div>
+<p class="text-xs text-on-surface-variant">Real-time gesture analysis</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+<!-- Toggle Card: Text-to-Speech -->
+<div class="p-sm bg-surface-container-lowest border border-outline-variant/50 rounded-xl flex items-center justify-between hover:border-secondary-container transition-all group cursor-pointer shadow-sm">
+<div class="flex items-center gap-sm">
+<div class="w-12 h-12 rounded-lg bg-secondary-container/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined" data-icon="volume_up">volume_up</span>
+</div>
+<div>
+<p class="font-bold text-on-surface">Voice Output</p>
+<p class="text-xs text-on-surface-variant">Speak my text clearly</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+</div>
+</div>
+<!-- Feature Card: Stats/Insight -->
+<div class="hidden md:flex flex-1 glass-panel p-md rounded-xl border border-outline-variant/30 flex-col justify-end relative overflow-hidden">
+<img class="absolute inset-0 w-full h-full object-cover opacity-20 transition-transform duration-700 hover:scale-110" data-alt="A close up artistic shot of a human ear with a futuristic blue glowing sound wave visual overlay, emphasizing high technology and hearing assistance. The lighting is moody and sophisticated with deep navy and bright sky blue tones, creating a professional medical-tech atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNMvKAl-Znd6r58COvS6GNOz_i2CZWzlgJeUgHhf1W_8WrO06LLzO55MSGmirCAxKaKQFIkl2pMsSjETumtkROxpgEEGfLQLA892xfRItgv7cZwxZwyZ4YJ2z2thdBG57Qeo5YO0vRan2a3Y1lNpLKjCnwy3dS-PcJgNHZYaKWzpJ0H184UtDH6IZA8V5hjFjVNy8syIQJHYM1pY2z5TRqACdT2MYNAQaT4Z1CvAMEie0Ajkyg0MMsOrmaBPtOovUyUVYIfU7GzxZ3"/>
+<div class="relative z-10">
+<span class="material-symbols-outlined text-4xl text-secondary mb-base" data-icon="analytics">analytics</span>
+<h3 class="font-headline-lg text-2xl text-primary mb-xs">Translation Flow</h3>
+<p class="text-on-surface-variant">You have translated 124 sign phrases today with 98% AI accuracy.</p>
+</div>
+</div>
+</aside>
+<!-- Center/Right Column: Camera & Chat (8 cols) -->
+<section class="md:col-span-8 flex flex-col gap-md">
+<!-- Live Camera Feed -->
+<div class="relative rounded-xl overflow-hidden bg-primary aspect-video md:aspect-[21/9] shadow-xl group">
+<img class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-1000" data-alt="A modern, high-definition camera feed showing a person sitting in a brightly lit, minimalist living room performing sign language. Superimposed over the video is a technical HUD with scanning lines and skeletal hand tracking points in neon blue, indicating real-time AI processing and gesture recognition. The aesthetic is clean, empathetic, and technologically advanced." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5J8zkjbpeTkTYPV8dPts70pqLNUdn1Dub3F4Eo4nWPNuOuq8Vonj2eQcUbJr0K-1Mrl4LA05GXGcAQXSqRpT5g-g6OkNfNR2HxMrqGMJRcoSLGRTaLFj1kwlv9dGZ7fkXgJiBAn8fDyu_mzTVdra0ci-fus3K9ffg7JhEO9S0FWrxEKWyrnPGURqZRINqTcMkVwDACfeJpjMSkWDteCL0PMHqqZOvpRt6hHReFAex9R2J80gpDNrST2IQaUkmWk7cK_0dDeAVPhbK"/>
+<!-- HUD Overlay -->
+<div class="absolute inset-0 flex flex-col justify-between p-md pointer-events-none">
+<div class="flex justify-between items-start">
+<div class="bg-primary/60 backdrop-blur-md px-sm py-xs rounded-lg flex items-center gap-xs">
+<div class="w-2 h-2 rounded-full bg-error animate-pulse"></div>
+<span class="text-on-primary font-label-md text-xs tracking-wider uppercase">Live Tracking</span>
+</div>
+<div class="bg-secondary/80 backdrop-blur-md px-sm py-xs rounded-lg">
+<span class="text-on-secondary font-label-md text-xs">98.2% Confidence</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest/10 backdrop-blur-sm border border-on-primary/20 rounded-lg p-sm self-center text-center">
+<p class="text-on-primary font-headline-lg text-xl tracking-tight italic">"Hello, how can I help you today?"</p>
+</div>
+</div>
+</div>
+<!-- Chat Panel -->
+<div class="flex-1 flex items-center justify-center p-lg">
+<img alt="Hear Me Mascot" class="w-full max-w-md h-auto mascot-float object-contain" src="https://lh3.googleusercontent.com/aida/AP1WRLuewaLzOub3lEikfZpkkcF5Vi-GAqrnd5Mf_NqeEAcWKN-tfzJ4DUz4cjgZIIGIlB9pB_YbmNzMLMjNTNnViY6V3ZBmZzwEO7-u8Ez98TW2nwFBw4GUKqmrJNxlwC-D2cx8D4PRo82jcq3dQGzRADkxYQOQ0JGCYp6j91EODjP0wkDqyZOrYT-fD2djZ1HIixsxQLW8L2RdSrGzN_DoVfA6toqsUbABEBSR2Qnrj_W_SVnLFXQpd-hcR8vp"/>
+</div>
+</section>
+</div>
+</main>
+<!-- Floating Chat Widget -->
+<div class="fixed bottom-6 right-6 z-[60]">
+<button class="w-14 h-14 rounded-full bg-gradient-to-br from-secondary to-primary shadow-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-300" id="chat-toggle">
+<span class="material-symbols-outlined text-2xl">chat</span>
+</button>
+<!-- Compact Chat Popup -->
+<div class="chat-widget-popup absolute bottom-20 right-0 w-80 h-96 bg-white shadow-2xl rounded-2xl flex-col overflow-hidden border border-outline-variant/30 animate-in fade-in slide-in-from-bottom-4 duration-300" id="chat-popup">
+<div class="bg-primary text-on-primary p-4 flex justify-between items-center">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">smart_toy</span>
+</div>
+<span class="font-bold text-sm">Hear Me Chat</span>
+</div>
+<div class="flex items-center gap-2">
+<a class="text-on-primary/80 hover:text-white transition-colors" href="#">
+<span class="material-symbols-outlined text-xl">open_in_full</span>
+</a>
+<button class="text-on-primary/80 hover:text-white transition-colors" id="close-chat">
+<span class="material-symbols-outlined text-xl">close</span>
+</button>
+</div>
+</div>
+<div class="flex-1 p-4 overflow-y-auto space-y-3 bg-surface-container-lowest">
+<div class="bg-surface-container text-on-surface p-3 rounded-xl rounded-bl-none text-sm">
+                    Hi! I'm your sign language assistant. How can I help you?
+                </div>
+</div>
+<div class="p-3 bg-white border-t border-outline-variant/20">
+<div class="flex items-center gap-2 bg-surface-container-low rounded-full px-3 py-1">
+<input class="bg-transparent border-none focus:ring-0 text-sm flex-1" placeholder="Ask anything..." type="text"/>
+<button class="text-primary">
+<span class="material-symbols-outlined text-xl">send</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Component -->
+<footer class="bg-surface-container-lowest dark:bg-surface-dim border-t border-outline-variant dark:border-outline/20 w-full px-margin-mobile md:px-margin-desktop py-lg mt-xl relative z-20">
+<div class="flex flex-col md:flex-row justify-between items-center space-y-md md:space-y-0">
+<div class="flex flex-col gap-2">
+<span class="font-headline-lg text-headline-lg font-bold text-primary dark:text-primary-fixed">Hear Me</span>
+<p class="text-on-surface-variant dark:text-on-surface-variant/80 font-body-lg text-body-lg max-w-sm">© 2024 Hear Me. Connecting the silent world. FSAC Student Project.</p>
+</div>
+<div class="flex flex-wrap justify-center gap-md">
+<a class="text-on-surface-variant dark:text-on-surface-variant/80 hover:text-secondary dark:hover:text-secondary-fixed-dim transition-colors font-label-md text-label-md" href="#">Mission</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant/80 hover:text-secondary dark:hover:text-secondary-fixed-dim transition-colors font-label-md text-label-md" href="#">Contact</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant/80 hover:text-secondary dark:hover:text-secondary-fixed-dim transition-colors font-label-md text-label-md" href="#">Student Credits</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant/80 hover:text-secondary dark:hover:text-secondary-fixed-dim transition-colors font-label-md text-label-md" href="#">Privacy</a>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interactions for toggle cards
+        document.querySelectorAll('.peer').forEach(toggle => {
+            toggle.addEventListener('change', (e) => {
+                const parent = e.target.closest('.cursor-pointer');
+                if(e.target.checked) {
+                    parent.classList.add('border-secondary-container', 'shadow-md');
+                } else {
+                    parent.classList.remove('border-secondary-container', 'shadow-md');
+                }
+            });
+        });
+
+        // Simple Chat auto-scroll
+        const chatContainer = document.querySelector('.overflow-y-auto');
+        if(chatContainer) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Floating Widget Toggle
+        const chatToggle = document.getElementById('chat-toggle');
+        const chatPopup = document.getElementById('chat-popup');
+        const closeChat = document.getElementById('close-chat');
+
+        chatToggle.addEventListener('click', () => {
+            chatPopup.classList.toggle('active');
+        });
+
+        closeChat.addEventListener('click', (e) => {
+            e.stopPropagation();
+            chatPopup.classList.remove('active');
+        });
+
+        // Close popup when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!chatPopup.contains(e.target) && !chatToggle.contains(e.target)) {
+                chatPopup.classList.remove('active');
+            }
+        });
+
+        // Placeholder for real camera feed initialization
+        console.log("Hear Me AI Ready: Camera tracking active.");
+    </script>
+</body></html>

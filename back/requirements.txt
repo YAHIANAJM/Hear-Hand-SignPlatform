@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+groq
+mediapipe
+tensorflow
+joblib
+numpy
+opencv-python
+websockets
+python-jose[cryptography]
+passlib[bcrypt]
+slowapi
+supabase
+python-multipart
