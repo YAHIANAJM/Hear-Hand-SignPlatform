@@ -1,4 +1,5 @@
 fastapi
+certifi
 uvicorn[standard]
 python-dotenv
 groq
