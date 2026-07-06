@@ -54,7 +54,7 @@ class ChatRequest(BaseModel):
     history: List[Msg] = []
 
 
-@router.post("/")
+@router.post("")
 async def chat(body: ChatRequest):
     messages = [{"role": "system", "content": SYSTEM}]
     for m in body.history[-8:]:

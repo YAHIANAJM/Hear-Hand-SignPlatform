@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './index.css'
 import SignBook from './SignBook'
 import hearMeLogo from './assets/hero.png'
@@ -9,11 +10,13 @@ import AuthPage from './AuthPage'
 interface Detection  { letter: string; arabic: string; confidence: number; folder?: string }
 interface ChatMessage{ role: 'user' | 'assistant'; text: string; signs?: string[] }
 interface HistoryEntry { id: number; letters: string; word: string; time: Date }
-type Page = 'home' | 'app' | 'history' | 'chat' | 'about' | 'data'
+type Page = 'home' | 'app' | 'history' | 'chat' | 'about'
 
 export default function App() {
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
+  const navigate = useNavigate()
   const [showAuth, setShowAuth] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
   const videoRef   = useRef<HTMLVideoElement>(null)
   const canvasRef  = useRef<HTMLCanvasElement>(null)
   const frameTimer = useRef<number>(0)
@@ -283,14 +286,20 @@ export default function App() {
     setChatInput('')
     setChatLoading(true)
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
       const res  = await fetch('/api/chat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body:   JSON.stringify({ message: chatInput, history: messages }),
+        method: 'POST', headers,
+        body:   JSON.stringify({ message: chatInput, history: messages.map(m => ({ role: m.role, text: m.text })) }),
       })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.detail ?? `Server error ${res.status}`)
+      }
       const data = await res.json()
-      setMessages(prev => [...prev, { role: 'assistant', text: data.reply, signs: data.signs ?? [] }])
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', text: 'Connection error — is the server running?' }])
+      setMessages(prev => [...prev, { role: 'assistant', text: data.reply ?? '(no reply)', signs: data.signs ?? [] }])
+    } catch (e: any) {
+      setMessages(prev => [...prev, { role: 'assistant', text: `⚠ ${e?.message ?? 'Connection error — is the server running?'}` }])
     } finally {
       setChatLoading(false)
     }
@@ -310,7 +319,7 @@ export default function App() {
           <span style={{ fontFamily: 'Montserrat,sans-serif', fontSize: 22, fontWeight: 700, color: '#000a3f' }}>Hear Me</span>
         </div>
         <nav style={{ display: 'flex', gap: 4 }}>
-          {(['Home', 'History', 'Chat', 'About', 'Data'] as const).map(n => {
+          {(['Home', 'History', 'Chat', 'About'] as const).map(n => {
             const key = n.toLowerCase() as Page
             const active = page === key
             return (
@@ -335,11 +344,39 @@ export default function App() {
               <button onClick={() => setPage('app')} style={{ background: '#000a3f', color: '#fff', borderRadius: 999, padding: '8px 22px', fontSize: 13, fontWeight: 700, border: 'none', cursor: 'pointer' }}>
                 Open App
               </button>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 8, borderLeft: '1px solid #e2e4e8' }}>
-                <span style={{ fontSize: 12, color: '#6b6e7a', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
-                <button onClick={logout} title="Sign out" style={{ background: 'none', border: '1px solid #e2e4e8', borderRadius: 8, padding: '6px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: '#6b6e7a' }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 16 }}>logout</span>
+              <div style={{ position: 'relative', paddingLeft: 8, borderLeft: '1px solid #e2e4e8' }}>
+                <button onClick={() => setUserMenuOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: userMenuOpen ? '#f0f2f5' : 'none', border: 'none', borderRadius: 10, padding: '6px 8px', cursor: 'pointer' }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#000a3f', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, flexShrink: 0 }}>
+                    {(user.firstName?.[0] ?? '') + (user.lastName?.[0] ?? '') || user.email[0]?.toUpperCase()}
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: '#191c1e', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {user.firstName || user.lastName ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() : user.email}
+                  </span>
+                  <span className="material-symbols-outlined" style={{ fontSize: 18, color: '#6b6e7a' }}>expand_more</span>
                 </button>
+
+                {userMenuOpen && (
+                  <>
+                    <div onClick={() => setUserMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
+                    <div style={{ position: 'absolute', top: '110%', right: 0, minWidth: 200, background: '#fff', borderRadius: 14, border: '1px solid #e2e4e8', boxShadow: '0 12px 36px rgba(0,0,0,0.14)', overflow: 'hidden', zIndex: 91 }}>
+                      <div style={{ padding: '12px 16px', borderBottom: '1px solid #f0f2f5' }}>
+                        <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#191c1e' }}>{user.firstName} {user.lastName}</p>
+                        <p style={{ margin: 0, fontSize: 11, color: '#9a9daa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
+                      </div>
+                      <button onClick={() => setUserMenuOpen(false)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#454651', textAlign: 'left' }}>
+                        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>person</span> Profile
+                      </button>
+                      {user.role === 'super_admin' && (
+                        <button onClick={() => { setUserMenuOpen(false); navigate('/Dashboard') }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#454651', textAlign: 'left' }}>
+                          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>dashboard</span> Dashboard
+                        </button>
+                      )}
+                      <button onClick={() => { setUserMenuOpen(false); logout() }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: 'none', border: 'none', borderTop: '1px solid #f0f2f5', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#ba1a1a', textAlign: 'left' }}>
+                        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>logout</span> Logout
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -519,9 +556,6 @@ export default function App() {
 
       {/* ── Page: About ──────────────────────────────────────────────────── */}
       {page === 'about' && <AboutPage />}
-
-      {/* ── Page: Data ───────────────────────────────────────────────────── */}
-      {page === 'data' && <DataPage />}
 
       {/* ── Floating zone (App page only) ────────────────────────────────── */}
       {page === 'app' && (
@@ -1523,160 +1557,6 @@ function AboutPage() {
         </div>
       </section>
 
-    </div>
-  )
-}
-
-// ── Data Quality Page ──────────────────────────────────────────────────────────
-const LOST_DATA = [
-  { cls: 6,  name: 'Kha',          arabic: 'خ', lost: 218 },
-  { cls: 18, name: 'Ghain',        arabic: 'غ', lost: 141 },
-  { cls: 5,  name: 'Ha',           arabic: 'ح', lost: 125 },
-  { cls: 25, name: 'Ha2',          arabic: 'ه', lost: 118 },
-  { cls: 13, name: 'Sad',          arabic: 'ص', lost: 111 },
-  { cls: 3,  name: 'Tha',          arabic: 'ث', lost: 110 },
-  { cls: 4,  name: 'Jim',          arabic: 'ج', lost: 105 },
-  { cls: 15, name: 'Ta2',          arabic: 'ط', lost: 104 },
-  { cls: 1,  name: 'Ba',           arabic: 'ب', lost: 86  },
-  { cls: 28, name: 'Laa',          arabic: 'لا', lost: 79 },
-  { cls: 27, name: 'Ya',           arabic: 'ي', lost: 74  },
-  { cls: 0,  name: 'Alef',         arabic: 'ا', lost: 71  },
-  { cls: 26, name: 'Waw',          arabic: 'و', lost: 70  },
-  { cls: 29, name: 'TaMarbuta',    arabic: 'ة', lost: 70  },
-  { cls: 14, name: 'Dad',          arabic: 'ض', lost: 66  },
-  { cls: 23, name: 'Mim',          arabic: 'م', lost: 66  },
-  { cls: 17, name: 'Ain',          arabic: 'ع', lost: 65  },
-  { cls: 12, name: 'Shin',         arabic: 'ش', lost: 63  },
-  { cls: 19, name: 'Fa',           arabic: 'ف', lost: 61  },
-  { cls: 7,  name: 'Dal',          arabic: 'د', lost: 60  },
-  { cls: 8,  name: 'Thal',         arabic: 'ذ', lost: 59  },
-  { cls: 16, name: 'Dha',          arabic: 'ظ', lost: 49  },
-  { cls: 24, name: 'Nun',          arabic: 'ن', lost: 49  },
-  { cls: 20, name: 'Qaf',          arabic: 'ق', lost: 48  },
-  { cls: 2,  name: 'Ta',           arabic: 'ت', lost: 35  },
-  { cls: 21, name: 'Kaf',          arabic: 'ك', lost: 35  },
-  { cls: 22, name: 'Lam',          arabic: 'ل', lost: 35  },
-  { cls: 9,  name: 'Ra',           arabic: 'ر', lost: 31  },
-  { cls: 11, name: 'Sin',          arabic: 'س', lost: 22  },
-  { cls: 30, name: 'AlefMaqsura',  arabic: 'ى', lost: 11  },
-  { cls: 10, name: 'Zay',          arabic: 'ز', lost: 9   },
-]
-
-function DataPage() {
-  const MAX = 218
-  const getSeverity = (lost: number) => {
-    if (lost >= 150) return { label: 'Critical', color: '#ba1a1a', bg: '#ffdad6', bar: '#ba1a1a' }
-    if (lost >= 100) return { label: 'High',     color: '#b34c00', bg: '#ffe5d0', bar: '#e65100' }
-    if (lost >= 50)  return { label: 'Medium',   color: '#7a5900', bg: '#fff0c0', bar: '#f9a825' }
-    return               { label: 'Low',      color: '#1b5e20', bg: '#d8f5d8', bar: '#43a047' }
-  }
-
-  const total = LOST_DATA.reduce((s, d) => s + d.lost, 0)
-
-  return (
-    <div style={{ flex: 1, overflowY: 'auto', background: '#eef0f3' }}>
-
-      {/* Header */}
-      <div style={{ background: '#000a3f', padding: '28px 40px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
-          <span className="material-symbols-outlined" style={{ color: '#ff8a80', fontSize: 28 }}>warning</span>
-          <h1 style={{ fontFamily: 'Montserrat,sans-serif', fontSize: 22, fontWeight: 800, color: '#fff', margin: 0 }}>
-            Dataset Gap Analysis — v4 Model
-          </h1>
-        </div>
-        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', margin: 0, maxWidth: 680 }}>
-          During landmark extraction, MediaPipe failed to detect a hand in <strong style={{ color: '#ff8a80' }}>{total.toLocaleString()} images</strong> out of 27,661 total.
-          These missing samples make the model weaker on those specific letters — test them below and feel the difference.
-        </p>
-
-        {/* Summary pills */}
-        <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-          {[
-            { label: 'Critical  ≥150', color: '#ba1a1a', bg: 'rgba(186,26,26,0.2)' },
-            { label: 'High  ≥100',     color: '#e65100', bg: 'rgba(230,81,0,0.2)'  },
-            { label: 'Medium  ≥50',    color: '#f9a825', bg: 'rgba(249,168,37,0.2)'},
-            { label: 'Low  <50',       color: '#43a047', bg: 'rgba(67,160,71,0.2)' },
-          ].map(p => (
-            <div key={p.label} style={{ background: p.bg, border: `1px solid ${p.color}`, borderRadius: 999, padding: '4px 14px', fontSize: 12, fontWeight: 700, color: p.color }}>
-              {p.label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Grid */}
-      <div style={{ padding: '24px 32px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14 }}>
-          {LOST_DATA.map(item => {
-            const sev = getSeverity(item.lost)
-            const pct = Math.round(item.lost / MAX * 100)
-            return (
-              <div key={item.cls} style={{
-                background: '#fff',
-                borderRadius: 16,
-                overflow: 'hidden',
-                border: `2px solid ${sev.color}`,
-                boxShadow: item.lost >= 100 ? `0 4px 16px ${sev.color}33` : '0 2px 8px rgba(0,0,0,0.06)',
-                position: 'relative',
-              }}>
-                {/* Severity badge */}
-                <div style={{
-                  position: 'absolute', top: 8, left: 8, zIndex: 2,
-                  background: sev.color, color: '#fff',
-                  borderRadius: 999, padding: '2px 10px',
-                  fontSize: 10, fontWeight: 800, letterSpacing: '0.04em',
-                }}>
-                  {sev.label}
-                </div>
-
-                {/* Class badge top-right */}
-                <div style={{
-                  position: 'absolute', top: 8, right: 8, zIndex: 2,
-                  background: 'rgba(0,10,63,0.75)', color: '#4da8ff',
-                  borderRadius: 8, padding: '2px 8px',
-                  fontSize: 11, fontWeight: 800,
-                }}>
-                  #{item.cls}
-                </div>
-
-                {/* Sign image */}
-                <img
-                  src={SIGN_LETTERS[item.cls]?.img ?? ''}
-                  alt={item.name}
-                  style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block' }}
-                />
-
-                {/* Info */}
-                <div style={{ padding: '10px 12px 12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#000a3f' }}>{item.name}</span>
-                    <span style={{ fontSize: 28, fontFamily: 'Arial,sans-serif', direction: 'rtl', color: sev.color, fontWeight: 700, lineHeight: 1 }}>{item.arabic}</span>
-                  </div>
-
-                  {/* Loss bar */}
-                  <div style={{ height: 6, borderRadius: 999, background: '#eceef0', marginBottom: 5, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: sev.bar, transition: 'width 0.5s ease' }} />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: sev.color }}>{item.lost} imgs lost</span>
-                    <span style={{ fontSize: 10, color: '#9a9daa' }}>{pct}% of worst</span>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {/* Footer note */}
-        <div style={{ marginTop: 24, background: '#fff3cd', border: '1px solid #f9a825', borderRadius: 14, padding: '14px 20px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-          <span className="material-symbols-outlined" style={{ color: '#f9a825', fontSize: 20, flexShrink: 0, marginTop: 1 }}>lightbulb</span>
-          <p style={{ fontSize: 13, color: '#7a5900', margin: 0, lineHeight: 1.6 }}>
-            <strong>Fix plan:</strong> Run <code>manual_bbox.py</code> on the 2,246 lost images — draw bounding boxes so MediaPipe can re-detect.
-            Fixing just the top 8 Critical/High letters recovers ~1,100 images and will push accuracy from 94% toward 96–97%.
-          </p>
-        </div>
-      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 
-interface User { email: string; user_id: string; name?: string }
+interface User { email: string; user_id: string; firstName?: string; lastName?: string; role?: 'user' | 'super_admin' }
 interface AuthCtx {
   user: User | null
   token: string | null
@@ -23,11 +23,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return
-    fetch(`${API}/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => { if (data) setUser(data); else logout() })
-      .catch(() => logout())
+    _loadMe(token)
   }, [])
+
+  async function _loadMe(t: string) {
+    try {
+      const res = await fetch(`${API}/me`, { headers: { Authorization: `Bearer ${t}` } })
+      if (!res.ok) { logout(); return }
+      const data = await res.json()
+      setUser({ user_id: data.user_id, email: data.email, firstName: data.first_name, lastName: data.last_name, role: data.role })
+    } catch { logout() }
+  }
 
   async function login(email: string, password: string) {
     const res  = await fetch(`${API}/login`, {
@@ -36,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail ?? 'Login failed')
-    _save(data.access_token)
+    await _save(data.access_token)
   }
 
   async function register(form: RegisterData) {
@@ -51,21 +57,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail ?? 'Registration failed')
-    _save(data.access_token)
+    await _save(data.access_token)
   }
 
   function logout() {
+    const t = token
     localStorage.removeItem('hm_token')
     setToken(null); setUser(null)
+    if (t) fetch(`${API}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } }).catch(() => {})
   }
 
-  function _save(t: string) {
+  async function _save(t: string) {
     localStorage.setItem('hm_token', t)
     setToken(t)
-    try {
-      const p = JSON.parse(atob(t.split('.')[1]))
-      setUser({ email: p.email, user_id: p.sub, name: p.name })
-    } catch { setUser({ email: '', user_id: '' }) }
+    await _loadMe(t)
   }
 
   return <Ctx.Provider value={{ user, token, login, register, logout }}>{children}</Ctx.Provider>

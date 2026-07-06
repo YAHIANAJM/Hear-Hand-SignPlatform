@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import bcrypt as _bcrypt
@@ -9,6 +10,13 @@ from db import get_db
 
 router = APIRouter()
 bearer = HTTPBearer()
+
+_SUPER_ADMINS = {e.strip().lower() for e in os.getenv("SUPER_ADMIN_EMAILS", "").split(",") if e.strip()}
+
+def resolve_role(email: str, existing_role: str | None) -> str:
+    if email.lower() in _SUPER_ADMINS:
+        return "super_admin"
+    return existing_role or "user"
 
 def hash_pw(password: str) -> str:
     return _bcrypt.hashpw(password.encode(), _bcrypt.gensalt()).decode()
@@ -41,9 +49,9 @@ class RegisterBody(BaseModel):
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
-def make_token(user_id: str, email: str, name: str = "") -> str:
+def make_token(user_id: str, email: str, name: str = "", role: str = "user") -> str:
     exp = datetime.now(timezone.utc) + timedelta(minutes=EXP_MIN)
-    return jwt.encode({"sub": user_id, "email": email, "name": name, "exp": exp}, SECRET, algorithm=ALGORITHM)
+    return jwt.encode({"sub": user_id, "email": email, "name": name, "role": role, "exp": exp}, SECRET, algorithm=ALGORITHM)
 
 
 async def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)):
@@ -54,6 +62,12 @@ async def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
+async def require_admin(payload: dict = Depends(current_user)):
+    if payload.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return payload
+
+
 # ── Register ───────────────────────────────────────────────────────────────────
 @router.post("/register")
 async def register(body: RegisterBody):
@@ -61,6 +75,7 @@ async def register(body: RegisterBody):
     if await db.users.find_one({"email": body.email}):
         raise HTTPException(status_code=409, detail="Email already registered")
 
+    role = resolve_role(body.email, None)
     result = await db.users.insert_one({
         "email":       body.email,
         "password":    hash_pw(body.password),
@@ -70,9 +85,15 @@ async def register(body: RegisterBody):
         "gender":      body.gender,
         "description": body.description,
         "why_join":    body.why_join,
+        "role":        role,
         "created_at":  datetime.now(timezone.utc),
     })
-    token = make_token(str(result.inserted_id), body.email, body.first_name)
+    user_id = str(result.inserted_id)
+    await db.sessions.insert_one({
+        "user_id": user_id, "email": body.email,
+        "login_at": datetime.now(timezone.utc), "logout_at": None,
+    })
+    token = make_token(user_id, body.email, body.first_name, role)
     return {"access_token": token, "token_type": "bearer"}
 
 
@@ -84,11 +105,39 @@ async def login(body: LoginBody):
     if not user or not verify_pw(body.password, user["password"]):
         raise HTTPException(status_code=401, detail="Wrong email or password")
 
-    token = make_token(str(user["_id"]), body.email, user.get("first_name", ""))
+    role = resolve_role(body.email, user.get("role"))
+    if role != user.get("role"):
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"role": role}})
+
+    user_id = str(user["_id"])
+    await db.sessions.insert_one({
+        "user_id": user_id, "email": body.email,
+        "login_at": datetime.now(timezone.utc), "logout_at": None,
+    })
+    token = make_token(user_id, body.email, user.get("first_name", ""), role)
     return {"access_token": token, "token_type": "bearer"}
+
+
+# ── Logout (closes the open session for KPI/session-duration tracking) ─────────
+@router.post("/logout")
+async def logout(payload: dict = Depends(current_user)):
+    db   = get_db()
+    sess = await db.sessions.find_one({"user_id": payload["sub"], "logout_at": None}, sort=[("login_at", -1)])
+    if sess:
+        await db.sessions.update_one({"_id": sess["_id"]}, {"$set": {"logout_at": datetime.now(timezone.utc)}})
+    return {"ok": True}
 
 
 # ── Me (verify token) ──────────────────────────────────────────────────────────
 @router.get("/me")
 async def me(payload: dict = Depends(current_user)):
-    return {"user_id": payload["sub"], "email": payload["email"]}
+    db   = get_db()
+    user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+    role = resolve_role(payload["email"], user.get("role") if user else None)
+    return {
+        "user_id":    payload["sub"],
+        "email":      payload["email"],
+        "first_name": user.get("first_name", "") if user else "",
+        "last_name":  user.get("last_name", "")  if user else "",
+        "role":       role,
+    }
